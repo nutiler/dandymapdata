@@ -1,0 +1,4 @@
+# Catalogs and provenance include authenticated bytes; avoid EOL conversion.
+* -text
+*.tga binary
+*.blp binary

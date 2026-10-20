@@ -1,5 +1,7 @@
 ## Interface: 16001
-## Title: DandyMap - Local Textures
+## Title: |cff78d66bDandy|r|cffffff00Map|r - Local Textures
+## Category: Dandy Suite
+## Group: DandyMap
 ## Notes: Optional terrain texture pack for DandyMap. Includes enhanced water and exported interior maps. Built for WoW Forever beta 1.60.1. Requires DandyMap to display maps; DandyMap also works without this pack. Support: discord.gg/pugs
 ## IconTexture: Interface\Icons\INV_Misc_Flower_02
 ## Author: Dandelion-Pugs
