@@ -11,7 +11,7 @@ from pathlib import Path
 NAME='DandyMapAutomapBiomes'
 VERSION='1.0.0-local.2'
 REVISION='biome-v1-128'
-ADDONS=Path(r'C:\Program Files (x86)\World of Warcraft\_classic_beta_\Interface\AddOns')
+ADDONS=Path(r'C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns')
 
 def require(value,message):
     if not value:raise ValueError(message)

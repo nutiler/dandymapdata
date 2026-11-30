@@ -19,7 +19,7 @@ import package_biome_automap as packager
 NAME = "DandyMapAutomapBiomes"
 VERSION = "1.0.0-local.3"
 SIZES = {"128": 128, "HD512": 512}
-ADDONS = Path(r"C:\Program Files (x86)\World of Warcraft\_classic_beta_\Interface\AddOns")
+ADDONS = Path(r"C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns")
 
 
 def require(value, message):
@@ -75,17 +75,26 @@ def compare_contract(master, selected):
             require(row[key] == reviewed[mid][key], f"Reviewed map geometry/coverage differs: {mid}.{key}")
 
 
-def checksum_inventory(stage):
+def file_record(stage, path):
+    return {"path": path.relative_to(stage).as_posix(), "bytes": path.stat().st_size,
+            "sha256": digest(path)}
+
+
+def payload_inventory(stage):
+    return [file_record(stage, path) for path in sorted(stage.rglob("*")) if path.is_file()]
+
+
+def checksum_inventory(inventory):
     # The inventory excludes itself and manifest.json. The manifest then hashes
     # this inventory, and the external release checksum hashes the whole ZIP.
-    names = {p.relative_to(stage).as_posix(): p for p in stage.rglob("*") if p.is_file()}
-    names.pop("CHECKSUMS.sha256", None)
-    names.pop("manifest.json", None)
-    return "".join(f"{digest(path)}  {name}\n" for name, path in sorted(names.items()))
+    rows = sorted((entry["path"], entry["sha256"]) for entry in inventory
+                  if entry["path"] not in {"CHECKSUMS.sha256", "manifest.json"})
+    return "".join(f"{sha}  {name}\n" for name, sha in rows)
 
 
 def validate_player_metadata(stage, manifest):
-    require((stage / "CHECKSUMS.sha256").read_text(encoding="utf-8") == checksum_inventory(stage),
+    inventory = payload_inventory(stage)
+    require((stage / "CHECKSUMS.sha256").read_text(encoding="utf-8") == checksum_inventory(inventory),
             "Player checksum inventory differs")
     data = read(stage / "runtime-manifest.json")
     for key in ("schema", "version", "native_zoom", "tile_size", "source_tile_size", "asset_revision", "edition"):
@@ -98,16 +107,18 @@ def validate_player_metadata(stage, manifest):
             "Alternative edition metadata differs")
     allowed = {f"{NAME}.toc", "Data.lua", "runtime-manifest.json", "manifest.json", "edition.json",
                "settings.json", "coverage.json", "README.md", "CHECKSUMS.sha256", "curseforge-relations.json"}
-    for path in stage.rglob("*"):
-        if path.is_file():
-            rel = path.relative_to(stage).as_posix()
-            require(rel in allowed or (rel.startswith("Tiles/") and rel.endswith(".tga")),
-                    "Non-player build artifact in addon: " + rel)
+    for entry in inventory:
+        rel = entry["path"]
+        require(rel in allowed or (rel.startswith("Tiles/") and rel.endswith(".tga")),
+                "Non-player build artifact in addon: " + rel)
 
 
 def build_edition(source, master_manifest, edition, destination, assets):
     size = SIZES[edition]
-    original = read(source / "manifest.json")
+    source_manifest = (source / "manifest.json").read_bytes()
+    original = json.loads(source_manifest)
+    provenance = {"source_manifest_sha256": hashlib.sha256(source_manifest).hexdigest(),
+                  "master_manifest_sha256": hashlib.sha256(master_manifest).hexdigest()}
     require(original["tile_size"] == size, "Source resolution differs")
     require(not destination.exists(), "Preserve previous editions; use a fresh destination")
     stage = destination / "staging" / NAME
@@ -132,8 +143,9 @@ def build_edition(source, master_manifest, edition, destination, assets):
             target = stage / new_rel
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(src, target)
-            require(digest(target) == files[old_rel]["sha256"], "Copied texture differs")
-            copied.append({"path": new_rel, "source_path": old_rel, "sha256": digest(target)})
+            copied_hash = digest(target)
+            require(copied_hash == files[old_rel]["sha256"], "Copied texture differs")
+            copied.append({"path": new_rel, "source_path": old_rel, "sha256": copied_hash})
     data = {"schema": 1, "version": VERSION, "native_zoom": 7, "tile_size": size,
             "source_tile_size": 512, "asset_revision": revision, "edition": edition,
             "maps": {m["id"]: m for m in maps}}
@@ -163,8 +175,7 @@ def build_edition(source, master_manifest, edition, destination, assets):
         "tile_size": size, "source_tile_size": 512, "native_zoom": 7,
         "quality": "HD" if size == 512 else "Standard",
         "alternative_addon_identity": NAME, "install_one_edition_only": True,
-        "source_manifest_sha256": digest(source / "manifest.json"),
-        "master_manifest_sha256": hashlib.sha256(master_manifest).hexdigest(),
+        **provenance,
         "artwork_preserved_byte_for_byte": True,
         "integration": "Optional-style loader supplied separately by DandyMap 1.5"})
     write_json(stage / "curseforge-relations.json", {"schemaVersion": 1, "addon": NAME, "projects": []})
@@ -233,16 +244,16 @@ No installation or publication was performed by the local packaging build.
 Credits: Blizzard Entertainment and respective original terrain/artwork owners;
 wow.export map export tools; DandyMap offline texture preparation.
 """, encoding="utf-8")
-    (stage / "CHECKSUMS.sha256").write_text(checksum_inventory(stage), encoding="utf-8")
-    inventory = [{"path": p.relative_to(stage).as_posix(), "bytes": p.stat().st_size, "sha256": digest(p)}
-                 for p in sorted(stage.rglob("*")) if p.is_file()]
+    inventory = payload_inventory(stage)
+    checksums = stage / "CHECKSUMS.sha256"
+    checksums.write_text(checksum_inventory(inventory), encoding="utf-8")
+    inventory.append(file_record(stage, checksums))
+    inventory.sort(key=lambda entry: stage / entry["path"])
     manifest = {"schema": 1, "name": NAME, "version": VERSION, "interface": 16001,
                 "native_zoom": 7, "tile_size": size, "source_tile_size": 512,
                 "edition": edition, "asset_revision": revision, "maps": maps,
                 "settings": settings, "files": inventory,
-                "provenance": {"source_manifest_sha256": digest(source / "manifest.json"),
-                               "master_manifest_sha256": hashlib.sha256(master_manifest).hexdigest(),
-                               "encoded_texture_bytes_preserved": True},
+                "provenance": {**provenance, "encoded_texture_bytes_preserved": True},
                 "integration": "Data only; optional-style loader supplied separately by DandyMap 1.5"}
     write_json(stage / "manifest.json", manifest)
     validate_player_metadata(stage, manifest)

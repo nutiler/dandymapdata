@@ -1,6 +1,7 @@
 """Verify and ZIP an existing DandyMapData pack; never modify the installed pack."""
 import argparse
 import hashlib
+from io import BytesIO
 import json
 import re
 import struct
@@ -15,6 +16,27 @@ LIMIT = 2 * 1024**3
 BLOCK = 1024**2
 
 
+def toc_version(toc):
+    interface = re.findall(r'^## Interface:[ \t]*(.*?)[ \t]*$', toc, re.M)
+    versions = re.findall(r'^## Version:[ \t]*(.*?)[ \t]*$', toc, re.M)
+    if interface != ['16001']:
+        raise ValueError('Expected exactly one Interface: 16001 declaration.')
+    if len(versions) != 1 or not re.fullmatch(r'[0-9]+(?:\.[0-9]+)*', versions[0]):
+        raise ValueError('Expected exactly one numeric texture-pack version.')
+    return versions[0]
+
+
+def copy_and_digest(source, destination=None):
+    digest = hashlib.sha256()
+    size = 0
+    while chunk := source.read(BLOCK):
+        if destination is not None:
+            destination.write(chunk)
+        digest.update(chunk)
+        size += len(chunk)
+    return digest.hexdigest(), size
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--pack', required=True, type=Path)
@@ -24,13 +46,7 @@ def main():
     output = args.output.resolve()
     if output == pack or pack in output.parents:
         raise ValueError('Release output must be outside the installed texture pack.')
-    output.mkdir(parents=True, exist_ok=True)
-    toc = (pack / 'DandyMapData.toc').read_text(encoding='utf-8-sig')
-    version = re.search(r'^## Version:\s*(\S+)', toc, re.M).group(1)
-    if not re.fullmatch(r'[0-9]+(?:\.[0-9]+)*', version):
-        raise ValueError('Unexpected texture-pack version.')
-    if '## Interface: 16001' not in toc:
-        raise ValueError('Unexpected client Interface version.')
+    version = toc_version((pack / 'DandyMapData.toc').read_text(encoding='utf-8-sig'))
     lua = LuaRuntime(unpack_returned_tuples=True)
     lua.execute((pack / 'Data.lua').read_text(encoding='utf-8-sig'))
     lua.execute((pack / 'WMOExports.lua').read_text(encoding='utf-8-sig'))
@@ -81,35 +97,28 @@ def main():
         raise FileExistsError('Preserve the previous release ZIP; choose a new output folder.')
     # README is a release-specific override; the installed pack remains untouched.
     readme = (REPO / 'README.md').read_bytes()
+    inputs = {**actual, 'README.md': None}
+    output.mkdir(parents=True, exist_ok=True)
     entries = []
     started = time.monotonic()
-    print(json.dumps({'phase': 'validated_source', 'version': version, 'maps': len(maps), 'files': len(actual)}), flush=True)
+    print(json.dumps({'phase': 'validated_source', 'version': version, 'maps': len(maps), 'files': len(inputs)}), flush=True)
     with zipfile.ZipFile(zip_path, 'x', compression=zipfile.ZIP_DEFLATED, compresslevel=6, allowZip64=True) as archive:
-        for index, (name, path) in enumerate(sorted(actual.items()), 1):
-            before = path.stat()
+        for index, (name, path) in enumerate(sorted(inputs.items()), 1):
+            before = path.stat() if path is not None else None
             info = zipfile.ZipInfo('DandyMapData/' + name, (2026, 10, 11, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
             info._compresslevel = 6
-            digest = hashlib.sha256()
-            size = 0
-            with archive.open(info, 'w', force_zip64=True) as destination:
-                if name == 'README.md':
-                    destination.write(readme)
-                    digest.update(readme)
-                    size = len(readme)
-                else:
-                    with path.open('rb') as source:
-                        while chunk := source.read(BLOCK):
-                            destination.write(chunk)
-                            digest.update(chunk)
-                            size += len(chunk)
-            after = path.stat()
-            if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
-                raise ValueError('Source changed during packaging: ' + name)
-            entries.append({'path': name, 'bytes': size, 'sha256': digest.hexdigest()})
+            with (BytesIO(readme) if path is None else path.open('rb')) as source, \
+                    archive.open(info, 'w', force_zip64=True) as destination:
+                checksum, size = copy_and_digest(source, destination)
+            if before is not None:
+                after = path.stat()
+                if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
+                    raise ValueError('Source changed during packaging: ' + name)
+            entries.append({'path': name, 'bytes': size, 'sha256': checksum})
             if index % 500 == 0:
-                print(json.dumps({'phase': 'packaging', 'files_done': index, 'files_total': len(actual), 'seconds': round(time.monotonic() - started)}), flush=True)
+                print(json.dumps({'phase': 'packaging', 'files_done': index, 'files_total': len(inputs), 'seconds': round(time.monotonic() - started)}), flush=True)
         manifest = {'name': 'DandyMapData', 'version': version, 'interface': 16001, 'data_schema': 1, 'release_date': '2026-10-11', 'map_count': len(maps), 'maps': maps, 'files': entries}
         manifest_bytes = (json.dumps(manifest, indent=2, ensure_ascii=False) + '\n').encode('utf-8')
         archive.writestr('DandyMapData/MANIFEST.json', manifest_bytes)
@@ -118,13 +127,9 @@ def main():
     with zipfile.ZipFile(zip_path) as archive:
         assert len(set(archive.namelist())) == len(entries) + 1
         for entry in entries:
-            digest = hashlib.sha256()
-            size = 0
             with archive.open('DandyMapData/' + entry['path']) as source:
-                while chunk := source.read(BLOCK):
-                    digest.update(chunk)
-                    size += len(chunk)
-            assert digest.hexdigest() == entry['sha256'] and size == entry['bytes'], entry['path']
+                checksum, size = copy_and_digest(source)
+            assert checksum == entry['sha256'] and size == entry['bytes'], entry['path']
         assert archive.read('DandyMapData/MANIFEST.json') == manifest_bytes
     if zip_path.stat().st_size >= LIMIT:
         raise ValueError('Verified ZIP exceeds GitHub asset limit; split packaging is required.')

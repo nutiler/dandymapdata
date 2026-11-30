@@ -18,7 +18,7 @@ from package_biome_automap import NAME, digest_file, require, validate_pack
 
 
 RELATIONS = {"schemaVersion": 1, "addon": NAME, "projects": []}
-INSTALLED_ADDONS = Path(r"C:\Program Files (x86)\World of Warcraft\_classic_beta_\Interface\AddOns")
+INSTALLED_ADDONS = Path(r"C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns")
 
 
 def json_bytes(value: dict) -> bytes:

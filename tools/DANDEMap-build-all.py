@@ -226,7 +226,7 @@ def parse_existing(text):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--maps-root',type=Path,default=Path.home()/'wow.export'/'maps')
-    p.add_argument('--output',type=Path,default=Path(r'C:\Program Files (x86)\World of Warcraft\_classic_beta_\Interface\AddOns\DandyMapData'))
+    p.add_argument('--output',type=Path,default=Path(r'C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\DandyMapData'))
     p.add_argument('--scan-only',action='store_true',help='Validate exports and write report without building/installing')
     p.add_argument('--report',type=Path,default=Path('DANDEMap-build-report.json'))
     args=p.parse_args()

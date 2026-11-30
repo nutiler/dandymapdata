@@ -25,7 +25,7 @@ as the default for later runs: use --maps-root to avoid choosing it again.
 
 INSTALL DESTINATION
 Default:
-C:\Program Files (x86)\World of Warcraft\_classic_beta_\Interface\AddOns\DandyMapData
+C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\DandyMapData
 The builder does not read or modify the sibling DandyMap addon. Install the
 current DandyMap addon separately to use ocean markers and WMO metadata.
 To override the destination, add:

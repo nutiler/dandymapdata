@@ -1,6 +1,6 @@
 # DandyMap - Enhanced Textures
 
-Optional terrain and dungeon artwork for **DandyMap**, built for WoW Forever beta 1.60.1 (Interface 16001).
+Optional terrain and dungeon artwork for **DandyMap** on WoW Forever 1.60.1 (Interface 16001).
 
 [Download the latest texture pack](https://github.com/nutiler/dandymapdata/releases/latest)
 
@@ -8,7 +8,7 @@ Optional terrain and dungeon artwork for **DandyMap**, built for WoW Forever bet
 
 1. Install DandyMap from [CurseForge](https://www.curseforge.com/wow/addons/dandymap).
 2. Download **DandyMapData-1.2.zip** from this repository's Releases page. The automatically generated **Source code** archives are build files and catalogs, not the texture pack.
-3. Close WoW and extract the ZIP into your game's `Interface/AddOns` folder.
+3. Close WoW and extract the ZIP into the `_forever_/Interface/AddOns` folder inside your World of Warcraft installation.
 4. Check that `Interface/AddOns/DandyMapData/DandyMapData.toc` exists. Avoid an extra nested `DandyMapData` folder.
 5. Start WoW and enable both **DandyMap** and **DandyMap - Local Textures**.
 
@@ -33,5 +33,21 @@ python tools/package_release.py --pack "C:\YOUR GAME\Interface\AddOns\DandyMapDa
 ## Credits and support
 
 Blizzard Entertainment: original client terrain and artwork. **wow.export**: terrain and interior export tools. **DandyMap**: texture preparation and catalog generation. Original artwork remains owned by its respective rights holders.
+
+### Community Thanks
+
+Thank you to everyone who shares feedback on CurseForge, reports issues in Discord, and helps test the Dandy addons.
+
+- BirdbrainVT - Map feedback and quest-filter suggestions.
+- kozykay92 - Map texture/setup and UI appearance feedback, Extras outfit-preview and Recruiter setup/tutorial suggestions.
+- user_6ciffx0qyn15pmz5 - Map modifier-key conflict report.
+- MVPKush - Map RestedXP and Dungeon Journal integration suggestions.
+- Galagwen - Map quest-display feedback and confirmation.
+- swade35b - Map mailbox, Questie tooltip and performance reports.
+- Tronikone - Map parchment/terrain switching feedback.
+- KaladinSB - Map HandyNotes integration and missing-book-pin suggestions.
+- user_j55uf81aq6bnzcm9 - Map Questie compatibility feedback.
+- jessicameoow - Map community encouragement.
+- user_v1n72me5bvh3r9gg - Map community encouragement.
 
 [Support Discord](https://discord.gg/pugs). Include your client build, DandyMap and texture-pack versions, map name, coordinates, and any Lua error when reporting a problem.

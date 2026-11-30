@@ -2,7 +2,7 @@ param(
     [Parameter(Mandatory=$true)][string]$OutputDirectory,
     [Parameter(Mandatory=$true)][string]$ApprovedReference,
     [Parameter(Mandatory=$true)][string]$ApprovedSettings,
-    [string]$Source='C:/Program Files (x86)/World of Warcraft/_classic_beta_/Interface/AddOns/DandyMapData',
+    [string]$Source='C:/Program Files (x86)/World of Warcraft/_forever_/Interface/AddOns/DandyMapData',
     [string]$Python
 )
 $ErrorActionPreference='Stop'

@@ -13,7 +13,7 @@ from pathlib import Path
 
 
 WORKSPACE = Path(__file__).resolve().parents[2]
-GAME = Path("C:/Program Files (x86)/World of Warcraft/_classic_beta_")
+GAME = Path("C:/Program Files (x86)/World of Warcraft/_forever_")
 
 
 def collect_groups() -> dict[str, list[Path]]:

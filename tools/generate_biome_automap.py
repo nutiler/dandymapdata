@@ -350,7 +350,7 @@ No upload, publication or runtime installation was performed. Live checks includ
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--source',type=Path,default=Path(r'C:\Program Files (x86)\World of Warcraft\_classic_beta_\Interface\AddOns\DandyMapData'))
+    parser.add_argument('--source',type=Path,default=Path(r'C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\DandyMapData'))
     parser.add_argument('--preview',type=Path)
     parser.add_argument('--generate',type=Path)
     parser.add_argument('--audit',type=Path)

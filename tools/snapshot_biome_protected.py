@@ -15,7 +15,7 @@ import time
 
 
 WORKSPACE = Path(__file__).resolve().parents[2]
-CLIENT = Path(r"C:\Program Files (x86)\World of Warcraft\_classic_beta_")
+CLIENT = Path(r"C:\Program Files (x86)\World of Warcraft\_forever_")
 
 
 def digest(path: Path) -> str:
